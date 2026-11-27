@@ -1,0 +1,45 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build
+        run: |
+          if [ -f WaAlert.zip ]; then unzip -o -q WaAlert.zip && cd WaAlert; fi
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/alert/debug/app-alert-debug.apk "$GITHUB_WORKSPACE/WaAlert.apk"
+          cp app/build/outputs/apk/sender/debug/app-sender-debug.apk "$GITHUB_WORKSPACE/WaSender.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            WaAlert.apk
+            WaSender.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: WhatsApp apps build ${{ github.run_number }}
+          files: |
+            WaAlert.apk
+            WaSender.apk
